@@ -56,7 +56,7 @@ const balanceEl = document.getElementById("balance-value");
 const cpuButton = document.getElementById("cpu-button");
 const energyValueEl = document.getElementById("energy-value");
 const energyBarEl = document.getElementById("energy-bar-fill");
-const perClickEl = document.querySelector(".per-click");
+const perClickEl = document.getElementById("per-click-value");
 
 const tabClickBtn = document.getElementById("tab-click");
 const tabShopBtn = document.getElementById("tab-shop");
