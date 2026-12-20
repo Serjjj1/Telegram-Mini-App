@@ -104,11 +104,10 @@ function getMaxEnergy() {
   return 500 + (state.boughtEnergyVolume * UPGRADES.energy_bar[0].value);
 }
 
-// Время регенерации (мс на 1 единицу)
-function getRegenTime() {
-  const baseSpeed = UPGRADES.energy_bar[1].value; // 1
-  const totalSpeed = baseSpeed + state.boughtEnergySpeed;
-  return 2000 / totalSpeed; // Базовая скорость: 1 ед. за 2 сек
+// Количество энергии, которое восстанавливается за один тик (2 секунды)
+function getRegenAmount() {
+  const baseAmount = UPGRADES.energy_bar[1].value; // 1
+  return baseAmount + state.boughtEnergySpeed; // 1 + купленные уровни
 }
 
 // Получение цены улучшения
@@ -320,20 +319,24 @@ function gameTick() {
     stateChanged = true;
   }
 
+  // 2. Регенерация энергии (1 тик = 2 секунды)
   const maxEnergy = getMaxEnergy();
+  const REGEN_INTERVAL = 2000; // 2 секунды
+
   if (state.energy < maxEnergy) {
-    const regenTime = getRegenTime();
     regenAccumulator += dt;
+  
+    if (regenAccumulator >= REGEN_INTERVAL) {
+      const ticks = Math.floor(regenAccumulator / REGEN_INTERVAL);
+      const regenAmount = getRegenAmount(); // сколько единиц за 1 тик
     
-    if (regenAccumulator >= regenTime) {
-      const gained = Math.floor(regenAccumulator / regenTime);
-      state.energy = Math.min(maxEnergy, state.energy + gained);
-      regenAccumulator -= gained * regenTime;
+      state.energy = Math.min(maxEnergy, state.energy + regenAmount * ticks);
+      regenAccumulator -= ticks * REGEN_INTERVAL;
       stateChanged = true;
     }
   } else {
     regenAccumulator = 0;
-  }
+}
 
   if (stateChanged) {
     renderBalance();
