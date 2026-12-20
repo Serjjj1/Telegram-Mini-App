@@ -1,10 +1,9 @@
 /* =========================================================
-   CPU Clicker — Магазин с бесконечной прокачкой
+   CPU Clicker — полная логика
    ========================================================= */
 
 const STORAGE_KEY = "cpu_clicker_state_v3";
 
-// ---- Твои константы ----
 const UPGRADES = {
   "click": [
     {"name": "Кибер-рука", "value": 0.00000001, "base_price": 0.000002, "price_mult": 1.6},
@@ -36,11 +35,10 @@ const UPGRADES = {
   ]
 };
 
-// ---- Состояние игры ----
+// ---- Состояние ----
 let state = {
   balance: 0,
   energy: 500,
-  // Храним количество купленных улучшений
   boughtClick: Array(UPGRADES.click.length).fill(0),
   boughtMining: Array(UPGRADES.mining.length).fill(0),
   boughtEnergyVolume: 0,
@@ -49,9 +47,9 @@ let state = {
 
 let currentShopTab = "click";
 let regenAccumulator = 0;
-let lastTickTime = Date.now();
+let lastMiningTime = Date.now();
 
-// ---- DOM-элементы ----
+// ---- DOM ----
 const balanceEl = document.getElementById("balance-value");
 const cpuButton = document.getElementById("cpu-button");
 const energyValueEl = document.getElementById("energy-value");
@@ -62,18 +60,19 @@ const miningEl = document.getElementById("mining-value");
 const tabClickBtn = document.getElementById("tab-click");
 const tabShopBtn = document.getElementById("tab-shop");
 const shopScreen = document.getElementById("shop-screen");
-const mainSections = document.querySelectorAll(".balance-block, .energy-block, .cpu-zone");
+const mainSections = document.querySelectorAll(".top-tabs, .balance-block, .energy-block, .cpu-zone");
 
 const shopTabClick = document.getElementById("shop-tab-click");
 const shopTabMining = document.getElementById("shop-tab-mining");
 const shopTabEnergy = document.getElementById("shop-tab-energy");
 const shopListContainer = document.getElementById("shop-list-container");
+const shopBackBtn = document.getElementById("shop-back");
+const devPanel = document.getElementById("dev-panel");
 
 // =========================================================
-// Утилиты и математика
+// Утилиты
 // =========================================================
 
-// Исправляет проблему с плавающей точкой (например, 0.0000019999 -> 0.000002)
 function fixPrecision(num) {
   return Math.round(num * 1e8) / 1e8;
 }
@@ -82,7 +81,6 @@ function formatBalance(value) {
   return fixPrecision(value).toFixed(8);
 }
 
-// Сила клика
 function getClickReward() {
   let reward = 0.00000001;
   state.boughtClick.forEach((count, index) => {
@@ -91,7 +89,6 @@ function getClickReward() {
   return fixPrecision(reward);
 }
 
-// Доход от майнинга
 function getMiningReward() {
   let reward = 0;
   state.boughtMining.forEach((count, index) => {
@@ -100,18 +97,14 @@ function getMiningReward() {
   return fixPrecision(reward);
 }
 
-// Максимальная энергия
 function getMaxEnergy() {
   return 500 + (state.boughtEnergyVolume * UPGRADES.energy_bar[0].value);
 }
 
-// Количество энергии, которое восстанавливается за один тик (2 секунды)
 function getRegenAmount() {
-  const baseAmount = UPGRADES.energy_bar[1].value; // 1
-  return baseAmount + state.boughtEnergySpeed; // 1 + купленные уровни
+  return UPGRADES.energy_bar[1].value + state.boughtEnergySpeed;
 }
 
-// Получение цены улучшения
 function getUpgradePrice(type, index, count) {
   const item = UPGRADES[type][index];
   return fixPrecision(item.base_price * Math.pow(item.price_mult, count));
@@ -125,7 +118,6 @@ function renderBalance() {
   balanceEl.textContent = formatBalance(state.balance);
   perClickEl.textContent = formatBalance(getClickReward());
   miningEl.textContent = formatBalance(getMiningReward());
-  
   if (!shopScreen.classList.contains("hidden")) renderShop();
 }
 
@@ -133,48 +125,32 @@ function renderEnergy() {
   const maxEnergy = getMaxEnergy();
   const currentEnergy = Math.floor(state.energy);
   energyValueEl.textContent = `${currentEnergy} / ${maxEnergy}`;
-  
   const percentage = (currentEnergy / maxEnergy) * 100;
   energyBarEl.style.width = `${percentage}%`;
-
-  if (percentage < 20) energyBarEl.classList.add("low");
-  else energyBarEl.classList.remove("low");
+  energyBarEl.classList.toggle("low", percentage < 20);
 }
 
 function renderShop() {
   shopListContainer.innerHTML = "";
-
-  if (currentShopTab === "click") {
-    renderCategory("click", state.boughtClick);
-  } else if (currentShopTab === "mining") {
-    renderCategory("mining", state.boughtMining);
-  } else if (currentShopTab === "energy") {
-    renderEnergyCategory();
-  }
+  if (currentShopTab === "click") renderCategory("click", state.boughtClick);
+  else if (currentShopTab === "mining") renderCategory("mining", state.boughtMining);
+  else if (currentShopTab === "energy") renderEnergyCategory();
 }
 
 function renderCategory(type, boughtArray) {
   UPGRADES[type].forEach((item, index) => {
     const count = boughtArray[index];
     const price = getUpgradePrice(type, index, count);
-    
-    // ВАЖНО: Используем fixPrecision для сравнения, чтобы 0.000002 не было меньше 0.000002
     const canAfford = fixPrecision(state.balance) >= price;
 
     const el = document.createElement("div");
     el.className = "upgrade-item";
     if (!canAfford) el.classList.add("disabled");
 
-    let desc = "";
-    if (type === "click") {
-      desc = `+${formatBalance(item.value)} BTC к клику`;
-    } else {
-      desc = `+${formatBalance(item.value)} BTC/сек`;
-    }
-    
-    if (count > 0) {
-      desc += ` (куплено: ${count})`;
-    }
+    let desc = type === "click"
+      ? `+${formatBalance(item.value)} BTC к клику`
+      : `+${formatBalance(item.value)} BTC/сек`;
+    if (count > 0) desc += ` (куплено: ${count})`;
 
     el.innerHTML = `
       <div class="upgrade-info">
@@ -186,16 +162,12 @@ function renderCategory(type, boughtArray) {
       </div>
     `;
 
-    if (canAfford) {
-      el.onclick = () => buyUpgrade(type, index, price);
-    }
-    
+    if (canAfford) el.onclick = () => buyUpgrade(type, index, price);
     shopListContainer.appendChild(el);
   });
 }
 
 function renderEnergyCategory() {
-  // 1. Объем бака
   const volCount = state.boughtEnergyVolume;
   const volPrice = getUpgradePrice("energy_bar", 0, volCount);
   const volCanAfford = fixPrecision(state.balance) >= volPrice;
@@ -215,7 +187,6 @@ function renderEnergyCategory() {
   if (volCanAfford) volEl.onclick = () => buyUpgrade("energy_bar", 0, volPrice);
   shopListContainer.appendChild(volEl);
 
-  // 2. Скорость зарядки
   const spdCount = state.boughtEnergySpeed;
   const spdPrice = getUpgradePrice("energy_bar", 1, spdCount);
   const spdCanAfford = fixPrecision(state.balance) >= spdPrice;
@@ -241,19 +212,15 @@ function renderEnergyCategory() {
 // =========================================================
 
 function buyUpgrade(type, index, price) {
-  // Дополнительная проверка с учетом точности
   if (fixPrecision(state.balance) < price) return;
-  
   state.balance = fixPrecision(state.balance - price);
 
-  if (type === "click") {
-    state.boughtClick[index]++;
-  } else if (type === "mining") {
-    state.boughtMining[index]++;
-  } else if (type === "energy_bar") {
+  if (type === "click") state.boughtClick[index]++;
+  else if (type === "mining") state.boughtMining[index]++;
+  else if (type === "energy_bar") {
     if (index === 0) {
       state.boughtEnergyVolume++;
-      state.energy += UPGRADES.energy_bar[0].value; // Сразу добавляем купленную энергию
+      state.energy += UPGRADES.energy_bar[0].value;
     } else {
       state.boughtEnergySpeed++;
     }
@@ -263,7 +230,7 @@ function buyUpgrade(type, index, price) {
   renderEnergy();
   renderShop();
   saveGame();
-  
+
   if (window.Telegram?.WebApp?.HapticFeedback) {
     window.Telegram.WebApp.HapticFeedback.notificationOccurred("success");
   }
@@ -278,7 +245,6 @@ function handleClick(event) {
   state.energy -= 1;
   const reward = getClickReward();
   state.balance = fixPrecision(state.balance + reward);
-  
   renderBalance();
   renderEnergy();
   saveGame();
@@ -292,12 +258,12 @@ function handleClick(event) {
     x = event.clientX ?? rect.left + rect.width / 2;
     y = event.clientY ?? rect.top + rect.height / 2;
   }
-  
+
   const popup = document.createElement("div");
   popup.className = "click-popup";
   popup.textContent = "+" + formatBalance(reward);
   popup.style.left = x + "px";
-  popup.style.top  = y + "px";
+  popup.style.top = y + "px";
   document.body.appendChild(popup);
   setTimeout(() => popup.remove(), 800);
 
@@ -305,11 +271,8 @@ function handleClick(event) {
 }
 
 // =========================================================
-// Игровой цикл (исправленный майнинг)
+// Игровой цикл
 // =========================================================
-
-let lastMiningTime = Date.now();
-let regenAccumulator = 0;
 
 function updateMining() {
   const now = Date.now();
@@ -330,10 +293,8 @@ function updateEnergy(dt) {
     regenAccumulator = 0;
     return false;
   }
-
   const REGEN_INTERVAL = 2000;
   const regenAmount = getRegenAmount();
-
   regenAccumulator += dt;
   if (regenAccumulator >= REGEN_INTERVAL) {
     const ticks = Math.floor(regenAccumulator / REGEN_INTERVAL);
@@ -345,36 +306,16 @@ function updateEnergy(dt) {
 }
 
 function gameTick() {
-  const dt = 100; // условный шаг для энергии
-
   const miningChanged = updateMining();
-  const energyChanged = updateEnergy(dt);
-
+  const energyChanged = updateEnergy(100);
   if (miningChanged) renderBalance();
   if (energyChanged) renderEnergy();
 }
 
-// Для плавности на активном экране
 function loop() {
   gameTick();
   requestAnimationFrame(loop);
 }
-
-// При возврате в приложение — сразу догоняем всё
-document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) {
-    lastMiningTime = Date.now();
-    // Но сначала начислим всё, что накопилось за время отсутствия:
-    // (у нас уже было начислено при сворачивании через beforeunload/save, но
-    //  на всякий случай пересчитаем)
-    gameTick();
-    renderBalance();
-    renderEnergy();
-  } else {
-    // При уходе — сохраняем всё, что успели
-    saveGame();
-  }
-});
 
 // =========================================================
 // Сохранение / Загрузка
@@ -390,8 +331,6 @@ function loadGame() {
     try {
       const parsed = JSON.parse(saved);
       state = { ...state, ...parsed };
-      
-      // Восстанавливаем массивы (на случай, если UPGRADES обновились)
       if (!state.boughtClick || state.boughtClick.length !== UPGRADES.click.length) {
         state.boughtClick = Array(UPGRADES.click.length).fill(0);
       }
@@ -426,11 +365,9 @@ function switchShopTab(tab) {
   shopTabClick.classList.remove("active");
   shopTabMining.classList.remove("active");
   shopTabEnergy.classList.remove("active");
-  
   if (tab === "click") shopTabClick.classList.add("active");
   if (tab === "mining") shopTabMining.classList.add("active");
   if (tab === "energy") shopTabEnergy.classList.add("active");
-  
   renderShop();
 }
 
@@ -445,64 +382,45 @@ function init() {
   }
 
   loadGame();
-   lastMiningTime = Date.now();
+  lastMiningTime = Date.now();
   renderBalance();
   renderEnergy();
 
-  // Запускаем цикл через requestAnimationFrame (плавнее и не засыпает)
   requestAnimationFrame(loop);
-
-  // Дополнительный «страховочный» таймер раз в секунду
   setInterval(gameTick, 1000);
 
   cpuButton.addEventListener("click", handleClick);
-  
   tabClickBtn.addEventListener("click", () => switchTab("click"));
   tabShopBtn.addEventListener("click", () => switchTab("shop"));
+  shopBackBtn.addEventListener("click", () => switchTab("click"));
 
   shopTabClick.addEventListener("click", () => switchShopTab("click"));
   shopTabMining.addEventListener("click", () => switchShopTab("mining"));
   shopTabEnergy.addEventListener("click", () => switchShopTab("energy"));
 
+  // Верхние вкладки → панель "В разработке"
+  document.querySelectorAll(".top-tab").forEach(btn => {
+    btn.addEventListener("click", () => {
+      devPanel.classList.remove("hidden");
+      setTimeout(() => devPanel.classList.add("hidden"), 1500);
+    });
+  });
+  devPanel.addEventListener("click", () => devPanel.classList.add("hidden"));
+
   setInterval(saveGame, 5000);
   window.addEventListener("beforeunload", saveGame);
+
+  // Один-единственный visibilitychange
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      saveGame();
+    } else {
+      lastMiningTime = Date.now();
+      gameTick();
+      renderBalance();
+      renderEnergy();
+    }
+  });
 }
 
-// Верхние вкладки → панель "В разработке"
-const devPanel = document.getElementById("dev-panel");
-document.querySelectorAll(".top-tab").forEach(btn => {
-  btn.addEventListener("click", () => {
-    devPanel.classList.remove("hidden");
-    // Автоматически скрываем через 1.5 секунды
-    setTimeout(() => devPanel.classList.add("hidden"), 1500);
-  });
-});
-
-// Закрытие панели по клику на неё же
-devPanel.addEventListener("click", () => devPanel.classList.add("hidden"));
-
-// Кнопка "Назад" из магазина
-const shopBackBtn = document.getElementById("shop-back");
-shopBackBtn.addEventListener("click", () => switchTab("click"));
-
 init();
-
-// При возврате в приложение — догоняем майнинг
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) {
-    saveGame();
-  } else {
-    // Пока приложение было свёрнуто, время шло.
-    // Начисляем всё, что накопилось:
-    const miningPerSec = getMiningReward();
-    if (miningPerSec > 0) {
-      const now = Date.now();
-      const dtSec = (now - lastMiningTime) / 1000;
-      if (dtSec > 0) {
-        state.balance = fixPrecision(state.balance + miningPerSec * dtSec);
-        lastMiningTime = now;
-        renderBalance();
-      }
-    }
-  }
-});
