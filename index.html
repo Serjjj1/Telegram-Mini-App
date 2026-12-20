@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>CPU Clicker</title>
 
-  <!-- Telegram SDK (нужен, чтобы Mini App знал, что он внутри Telegram) -->
+  <!-- Telegram SDK -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
   <!-- Стили отдельно -->
@@ -17,16 +17,6 @@
 
     <!-- Шапка с балансом -->
     <header class="balance-block">
-      <!-- Блок выносливости (энергии) -->
-<section class="energy-block">
-  <div class="energy-info">
-    <span>⚡ Энергия</span>
-    <span id="energy-value">500 / 500</span>
-  </div>
-  <div class="energy-bar-bg">
-    <div class="energy-bar-fill" id="energy-bar-fill"></div>
-  </div>
-</section>
       <span class="balance-label">Баланс</span>
       <div class="balance">
         <span id="balance-value">0.00000000</span>
@@ -36,6 +26,17 @@
         за клик: <span id="per-click-value">0.00000001</span> BTC
       </div>
     </header>
+
+    <!-- Блок выносливости (энергии) — ТЕПЕРЬ ОТДЕЛЬНО И НА СВОЁМ МЕСТЕ -->
+    <section class="energy-block">
+      <div class="energy-info">
+        <span>⚡ Энергия</span>
+        <span id="energy-value">500 / 500</span>
+      </div>
+      <div class="energy-bar-bg">
+        <div class="energy-bar-fill" id="energy-bar-fill"></div>
+      </div>
+    </section>
 
     <!-- Кликабельный процессор -->
     <section class="cpu-zone">
@@ -48,27 +49,27 @@
     </section>
 
     <!-- Нижняя панель -->
-<footer class="bottom-bar">
-  <button class="tab active" id="tab-click">🖱️ Клик</button>
-  <button class="tab" id="tab-shop">🛒 Магазин</button>
-  <button class="tab" disabled>🖥️ Ферма</button>
-</footer>
+    <footer class="bottom-bar">
+      <button class="tab active" id="tab-click">🖱️ Клик</button>
+      <button class="tab" id="tab-shop">🛒 Магазин</button>
+      <button class="tab" disabled>🖥️ Ферма</button>
+    </footer>
 
-<!-- Экран магазина (скрыт по умолчанию) -->
-<section class="shop-screen hidden" id="shop-screen">
-  
-  <!-- Внутренние вкладки магазина -->
-  <div class="shop-tabs">
-    <button class="shop-tab active" id="shop-tab-click">👆 Клик</button>
-    <button class="shop-tab" id="shop-tab-mining">⛏️ Майнинг</button>
-    <button class="shop-tab" id="shop-tab-energy">⚡ Энергия</button>
-  </div>
+    <!-- Экран магазина (скрыт по умолчанию) -->
+    <section class="shop-screen hidden" id="shop-screen">
+      
+      <!-- Внутренние вкладки магазина -->
+      <div class="shop-tabs">
+        <button class="shop-tab active" id="shop-tab-click">👆 Клик</button>
+        <button class="shop-tab" id="shop-tab-mining">⛏️ Майнинг</button>
+        <button class="shop-tab" id="shop-tab-energy">⚡ Энергия</button>
+      </div>
 
-  <div id="shop-list-container" class="upgrade-list">
-    <!-- Сюда будут рендериться карточки улучшений -->
-  </div>
-  
-</section>
+      <div id="shop-list-container" class="upgrade-list">
+        <!-- Сюда будут рендериться карточки улучшений -->
+      </div>
+      
+    </section>
 
   </main>
 
