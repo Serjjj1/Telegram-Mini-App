@@ -1,76 +1,55 @@
 /* =========================================================
-   CPU Clicker — Магазин с отдельными улучшениями
+   CPU Clicker — Магазин с бесконечной прокачкой
    ========================================================= */
 
-const STORAGE_KEY = "cpu_clicker_state_v2";
+const STORAGE_KEY = "cpu_clicker_state_v3";
 
 // ---- Твои константы ----
 const UPGRADES = {
   "click": [
-    {"value": 0.00000001, "base_price": 0.000002, "price_mult": 1.6},
-    {"value": 0.00000005, "base_price": 0.00001, "price_mult": 1.6},
-    {"value": 0.0000001, "base_price": 0.00002, "price_mult": 1.6},
-    {"value": 0.0000005, "base_price": 0.0001, "price_mult": 1.6},
-    {"value": 0.000001, "base_price": 0.0002, "price_mult": 1.6},
-    {"value": 0.000005, "base_price": 0.001, "price_mult": 1.6},
-    {"value": 0.00001, "base_price": 0.002, "price_mult": 1.7},
-    {"value": 0.0005, "base_price": 0.1, "price_mult": 1.7},
-    {"value": 0.004, "base_price": 0.8, "price_mult": 1.7},
-    {"value": 0.02, "base_price": 4, "price_mult": 1.8},
+    {"name": "Кибер-рука", "value": 0.00000001, "base_price": 0.000002, "price_mult": 1.6},
+    {"name": "Третья рука", "value": 0.00000005, "base_price": 0.00001, "price_mult": 1.7},
+    {"name": "Механический палец", "value": 0.0000001, "base_price": 0.00002, "price_mult": 1.7},
+    {"name": "Силиконовый протез", "value": 0.0000005, "base_price": 0.0001, "price_mult": 1.7},
+    {"name": "Квантовый тачпад", "value": 0.000001, "base_price": 0.0002, "price_mult": 1.7},
+    {"name": "Нейро-интерфейс", "value": 0.000005, "base_price": 0.001, "price_mult": 1.7},
+    {"name": "Плазменный кликер", "value": 0.00001, "base_price": 0.002, "price_mult": 1.8},
+    {"name": "Нано-манипулятор", "value": 0.0005, "base_price": 0.1, "price_mult": 1.8},
+    {"name": "Ядро сингулярности", "value": 0.004, "base_price": 0.8, "price_mult": 1.8},
+    {"name": "Рука Бога", "value": 0.02, "base_price": 4, "price_mult": 1.9},
   ],
   "mining": [
-    {"value": 0.00000001, "base_price": 0.00001, "price_mult": 1.7},
-    {"value": 0.00000005, "base_price": 0.00005, "price_mult": 1.7},
-    {"value": 0.0000001, "base_price": 0.0001, "price_mult": 1.7},
-    {"value": 0.000001, "base_price": 0.001, "price_mult": 1.7},
-    {"value": 0.00001, "base_price": 0.01, "price_mult": 1.7},
-    {"value": 0.0001, "base_price": 0.1, "price_mult": 1.8},
-    {"value": 0.001, "base_price": 1, "price_mult": 1.8},
-    {"value": 0.01, "base_price": 10, "price_mult": 1.8},
-    {"value": 0.1, "base_price": 100, "price_mult": 1.9},
-    {"value": 1, "base_price": 1000, "price_mult": 1.9},
+    {"name": "Старая затычка", "value": 0.00000001, "base_price": 0.00001, "price_mult": 1.7},
+    {"name": "Полка видеокарт", "value": 0.00000005, "base_price": 0.00005, "price_mult": 1.8},
+    {"name": "Серверная стойка", "value": 0.0000001, "base_price": 0.0001, "price_mult": 1.8},
+    {"name": "Домашняя ферма", "value": 0.000001, "base_price": 0.001, "price_mult": 1.8},
+    {"name": "Промышленный майнер", "value": 0.00001, "base_price": 0.01, "price_mult": 1.8},
+    {"name": "Дата-центр", "value": 0.0001, "base_price": 0.1, "price_mult": 1.9},
+    {"name": "Квантовый компьютер", "value": 0.001, "base_price": 1, "price_mult": 1.9},
+    {"name": "Суперкомпьютер", "value": 0.01, "base_price": 10, "price_mult": 1.9},
+    {"name": "Орбитальная станция", "value": 0.1, "base_price": 100, "price_mult": 2},
+    {"name": "Сфера Дайсона", "value": 1, "base_price": 1000, "price_mult": 2},
   ],
   "energy_bar": [
-    {"type": "volume", "value": 500, "base_price": 1, "price_mult": 2},
-    {"type": "volume", "value": 1000, "base_price": 10, "price_mult": 2},
-    {"type": "volume", "value": 2500, "base_price": 100, "price_mult": 2},
-    
-    {"type": "fulfill_speed", "value": 1, "base_price": 5, "price_mult": 2},
-    {"type": "fulfill_speed", "value": 2, "base_price": 50, "price_mult": 2},
-    {"type": "fulfill_speed", "value": 4, "base_price": 500, "price_mult": 2}
+    {"id": "volume", "name": "Объём бака", "value": 500, "base_price": 1, "price_mult": 3, "desc": "+500 к макс. энергии"},
+    {"id": "speed", "name": "Скорость зарядки", "value": 1, "base_price": 10, "price_mult": 3, "desc": "+1 к скорости восполнения"}
   ]
-};
-
-// ---- Красивые названия для каждого улучшения ----
-const NAMES = {
-  "click": [
-    "Кибер-рука", "Третья рука", "Механический палец", "Силиконовый протез", 
-    "Квантовый тачпад", "Нейро-интерфейс", "Плазменный кликер", "Нано-манипулятор", 
-    "Ядро сингулярности", "Рука Бога"
-  ],
-  "mining": [
-    "Старая затычка", "Полка видеокарт", "Серверная стойка", "Домашняя ферма",
-    "Промышленный майнер", "Дата-центр", "Квантовый компьютер", "Суперкомпьютер",
-    "Орбитальная станция", "Сфера Дайсона"
-  ],
-  "energy_bar": {
-    "volume": ["Батарейка", "Аккумулятор", "Промышленный бак"],
-    "fulfill_speed": ["Быстрая зарядка", "Турбо-зарядка", "Сверхпроводник"]
-  }
 };
 
 // ---- Состояние игры ----
 let state = {
   balance: 0,
   energy: 500,
-  // Массивы купленных улучшений (true = куплено)
-  boughtClick: Array(UPGRADES.click.length).fill(false),
-  boughtMining: Array(UPGRADES.mining.length).fill(false),
-  boughtEnergy: Array(UPGRADES.energy_bar.length).fill(false),
+  // Храним количество купленных улучшений
+  boughtClick: Array(UPGRADES.click.length).fill(0),
+  boughtMining: Array(UPGRADES.mining.length).fill(0),
+  boughtEnergyVolume: 0,
+  boughtEnergySpeed: 0,
 };
 
-let currentShopTab = "click"; // 'click', 'mining' или 'energy'
+let currentShopTab = "click";
 let regenAccumulator = 0;
+let lastTickTime = Date.now();
 
 // ---- DOM-элементы ----
 const balanceEl = document.getElementById("balance-value");
@@ -90,51 +69,52 @@ const shopTabEnergy = document.getElementById("shop-tab-energy");
 const shopListContainer = document.getElementById("shop-list-container");
 
 // =========================================================
-// Математика
+// Утилиты и математика
 // =========================================================
 
-function formatBalance(value) {
-  return value.toFixed(8);
+// Исправляет проблему с плавающей точкой (например, 0.0000019999 -> 0.000002)
+function fixPrecision(num) {
+  return Math.round(num * 1e8) / 1e8;
 }
 
-// Сила клика: базовая (1 сатоши) + сумма всех купленных кликов
+function formatBalance(value) {
+  return fixPrecision(value).toFixed(8);
+}
+
+// Сила клика
 function getClickReward() {
   let reward = 0.00000001;
-  state.boughtClick.forEach((isBought, index) => {
-    if (isBought) reward += UPGRADES.click[index].value;
+  state.boughtClick.forEach((count, index) => {
+    if (count > 0) reward += UPGRADES.click[index].value * count;
   });
-  return reward;
+  return fixPrecision(reward);
 }
 
-// Доход от майнинга (сумма всех купленных ферм)
+// Доход от майнинга
 function getMiningReward() {
   let reward = 0;
-  state.boughtMining.forEach((isBought, index) => {
-    if (isBought) reward += UPGRADES.mining[index].value;
+  state.boughtMining.forEach((count, index) => {
+    if (count > 0) reward += UPGRADES.mining[index].value * count;
   });
-  return reward;
+  return fixPrecision(reward);
 }
 
-// Текущий максимум энергии (базовый 500 + купленные баки)
+// Максимальная энергия
 function getMaxEnergy() {
-  let maxE = 500;
-  state.boughtEnergy.forEach((isBought, index) => {
-    if (isBought && UPGRADES.energy_bar[index].type === "volume") {
-      maxE = UPGRADES.energy_bar[index].value; // Берем максимальный купленный
-    }
-  });
-  return maxE;
+  return 500 + (state.boughtEnergyVolume * UPGRADES.energy_bar[0].value);
 }
 
-// Скорость регенерации (время на 1 единицу в мс)
+// Время регенерации (мс на 1 единицу)
 function getRegenTime() {
-  let speed = 1; // Базовая скорость: 1 энергия за 2 секунды
-  state.boughtEnergy.forEach((isBought, index) => {
-    if (isBought && UPGRADES.energy_bar[index].type === "fulfill_speed") {
-      speed = UPGRADES.energy_bar[index].value; // Берем самую быструю купленную
-    }
-  });
-  return 2000 / speed; // 2000мс базово делим на множитель
+  const baseSpeed = UPGRADES.energy_bar[1].value; // 1
+  const totalSpeed = baseSpeed + state.boughtEnergySpeed;
+  return 2000 / totalSpeed; // Базовая скорость: 1 ед. за 2 сек
+}
+
+// Получение цены улучшения
+function getUpgradePrice(type, index, count) {
+  const item = UPGRADES[type][index];
+  return fixPrecision(item.base_price * Math.pow(item.price_mult, count));
 }
 
 // =========================================================
@@ -164,118 +144,95 @@ function renderShop() {
   shopListContainer.innerHTML = "";
 
   if (currentShopTab === "click") {
-    renderCategory("click", state.boughtClick, NAMES.click);
+    renderCategory("click", state.boughtClick);
   } else if (currentShopTab === "mining") {
-    renderCategory("mining", state.boughtMining, NAMES.mining);
+    renderCategory("mining", state.boughtMining);
   } else if (currentShopTab === "energy") {
     renderEnergyCategory();
   }
 }
 
-function renderCategory(type, boughtArray, namesArray) {
+function renderCategory(type, boughtArray) {
   UPGRADES[type].forEach((item, index) => {
-    const isBought = boughtArray[index];
-    let price = item.base_price;
+    const count = boughtArray[index];
+    const price = getUpgradePrice(type, index, count);
     
-    // Цена зависит от уровня (но так как каждое улучшение уникально, 
-    // множитель применяется к базовой цене в зависимости от индекса)
-    if (index > 0) {
-      price = UPGRADES[type][index].base_price;
-      // Для уникальных предметов price_mult применять не нужно, 
-      // так как цена уже задана в константе для каждого предмета отдельно.
-      // Но если ты хочешь, чтобы price_mult умножал базовую цену предмета 
-      // на его индекс — это можно сделать, но в твоей логике base_price — это уже финальная цена.
-    }
+    // ВАЖНО: Используем fixPrecision для сравнения, чтобы 0.000002 не было меньше 0.000002
+    const canAfford = fixPrecision(state.balance) >= price;
 
-    // ВАЖНО: Если каждое улучшение покупается один раз, то price_mult из твоих констант 
-    // теряет смысл для покупки одного и того же предмета. 
-    // Но мы сохраняем его в логике на будущее, если будем делать прокачку уровней.
-    
     const el = document.createElement("div");
     el.className = "upgrade-item";
-    
-    if (isBought) {
-      el.classList.add("disabled");
-      el.innerHTML = `
-        <div class="upgrade-info">
-          <span class="upgrade-name">${namesArray[index]}</span>
-          <span class="upgrade-desc">✅ Куплено</span>
-        </div>
-      `;
+    if (!canAfford) el.classList.add("disabled");
+
+    let desc = "";
+    if (type === "click") {
+      desc = `+${formatBalance(item.value)} BTC к клику`;
     } else {
-      if (state.balance < price) el.classList.add("disabled");
-      
-      const desc = type === "click" 
-        ? `+${formatBalance(item.value)} BTC к клику` 
-        : `+${formatBalance(item.value)} BTC/сек`;
-
-      el.innerHTML = `
-        <div class="upgrade-info">
-          <span class="upgrade-name">${namesArray[index]}</span>
-          <span class="upgrade-desc">${desc}</span>
-        </div>
-        <div class="upgrade-price ${state.balance < price ? 'cant-afford' : ''}">
-          ${formatBalance(price)} BTC
-        </div>
-      `;
-
-      if (state.balance >= price) {
-        el.onclick = () => buyUpgrade(type, index, price);
-      }
+      desc = `+${formatBalance(item.value)} BTC/сек`;
     }
+    
+    if (count > 0) {
+      desc += ` (куплено: ${count})`;
+    }
+
+    el.innerHTML = `
+      <div class="upgrade-info">
+        <span class="upgrade-name">${item.name}</span>
+        <span class="upgrade-desc">${desc}</span>
+      </div>
+      <div class="upgrade-price ${!canAfford ? 'cant-afford' : ''}">
+        ${formatBalance(price)} BTC
+      </div>
+    `;
+
+    if (canAfford) {
+      el.onclick = () => buyUpgrade(type, index, price);
+    }
+    
     shopListContainer.appendChild(el);
   });
 }
 
 function renderEnergyCategory() {
-  UPGRADES.energy_bar.forEach((item, index) => {
-    const isBought = state.boughtEnergy[index];
-    const price = item.base_price;
-    
-    let name = "";
-    let desc = "";
+  // 1. Объем бака
+  const volCount = state.boughtEnergyVolume;
+  const volPrice = getUpgradePrice("energy_bar", 0, volCount);
+  const volCanAfford = fixPrecision(state.balance) >= volPrice;
 
-    if (item.type === "volume") {
-      // Находим, какой это по счету бак (индекс среди volume)
-      const volIndex = UPGRADES.energy_bar.slice(0, index).filter(i => i.type === "volume").length;
-      name = NAMES.energy_bar.volume[volIndex];
-      desc = `Макс. энергия: ${item.value}`;
-    } else {
-      const speedIndex = UPGRADES.energy_bar.slice(0, index).filter(i => i.type === "fulfill_speed").length;
-      name = NAMES.energy_bar.fulfill_speed[speedIndex];
-      desc = `Скорость: 1 ед. за ${2000 / item.value} сек`;
-    }
+  const volEl = document.createElement("div");
+  volEl.className = "upgrade-item";
+  if (!volCanAfford) volEl.classList.add("disabled");
+  volEl.innerHTML = `
+    <div class="upgrade-info">
+      <span class="upgrade-name">${UPGRADES.energy_bar[0].name}</span>
+      <span class="upgrade-desc">+500 к макс. энергии (куплено: ${volCount})</span>
+    </div>
+    <div class="upgrade-price ${!volCanAfford ? 'cant-afford' : ''}">
+      ${formatBalance(volPrice)} BTC
+    </div>
+  `;
+  if (volCanAfford) volEl.onclick = () => buyUpgrade("energy_bar", 0, volPrice);
+  shopListContainer.appendChild(volEl);
 
-    const el = document.createElement("div");
-    el.className = "upgrade-item";
-    
-    if (isBought) {
-      el.classList.add("disabled");
-      el.innerHTML = `
-        <div class="upgrade-info">
-          <span class="upgrade-name">${name}</span>
-          <span class="upgrade-desc">✅ Куплено</span>
-        </div>
-      `;
-    } else {
-      if (state.balance < price) el.classList.add("disabled");
-      
-      el.innerHTML = `
-        <div class="upgrade-info">
-          <span class="upgrade-name">${name}</span>
-          <span class="upgrade-desc">${desc}</span>
-        </div>
-        <div class="upgrade-price ${state.balance < price ? 'cant-afford' : ''}">
-          ${formatBalance(price)} BTC
-        </div>
-      `;
+  // 2. Скорость зарядки
+  const spdCount = state.boughtEnergySpeed;
+  const spdPrice = getUpgradePrice("energy_bar", 1, spdCount);
+  const spdCanAfford = fixPrecision(state.balance) >= spdPrice;
 
-      if (state.balance >= price) {
-        el.onclick = () => buyUpgrade("energy_bar", index, price);
-      }
-    }
-    shopListContainer.appendChild(el);
-  });
+  const spdEl = document.createElement("div");
+  spdEl.className = "upgrade-item";
+  if (!spdCanAfford) spdEl.classList.add("disabled");
+  spdEl.innerHTML = `
+    <div class="upgrade-info">
+      <span class="upgrade-name">${UPGRADES.energy_bar[1].name}</span>
+      <span class="upgrade-desc">+1 к скорости восполнения (куплено: ${spdCount})</span>
+    </div>
+    <div class="upgrade-price ${!spdCanAfford ? 'cant-afford' : ''}">
+      ${formatBalance(spdPrice)} BTC
+    </div>
+  `;
+  if (spdCanAfford) spdEl.onclick = () => buyUpgrade("energy_bar", 1, spdPrice);
+  shopListContainer.appendChild(spdEl);
 }
 
 // =========================================================
@@ -283,18 +240,21 @@ function renderEnergyCategory() {
 // =========================================================
 
 function buyUpgrade(type, index, price) {
-  if (state.balance < price) return;
+  // Дополнительная проверка с учетом точности
+  if (fixPrecision(state.balance) < price) return;
   
-  state.balance -= price;
+  state.balance = fixPrecision(state.balance - price);
 
   if (type === "click") {
-    state.boughtClick[index] = true;
+    state.boughtClick[index]++;
   } else if (type === "mining") {
-    state.boughtMining[index] = true;
+    state.boughtMining[index]++;
   } else if (type === "energy_bar") {
-    state.boughtEnergy[index] = true;
-    if (UPGRADES.energy_bar[index].type === "volume") {
-      state.energy = getMaxEnergy(); // Мгновенно восстанавливаем бак при покупке
+    if (index === 0) {
+      state.boughtEnergyVolume++;
+      state.energy += UPGRADES.energy_bar[0].value; // Сразу добавляем купленную энергию
+    } else {
+      state.boughtEnergySpeed++;
     }
   }
 
@@ -316,7 +276,7 @@ function handleClick(event) {
 
   state.energy -= 1;
   const reward = getClickReward();
-  state.balance += reward;
+  state.balance = fixPrecision(state.balance + reward);
   
   renderBalance();
   renderEnergy();
@@ -332,7 +292,6 @@ function handleClick(event) {
     y = event.clientY ?? rect.top + rect.height / 2;
   }
   
-  // Показываем всплывающий текст
   const popup = document.createElement("div");
   popup.className = "click-popup";
   popup.textContent = "+" + formatBalance(reward);
@@ -348,8 +307,6 @@ function handleClick(event) {
 // Игровой цикл
 // =========================================================
 
-let lastTickTime = Date.now();
-
 function gameTick() {
   const now = Date.now();
   const dt = now - lastTickTime;
@@ -357,14 +314,12 @@ function gameTick() {
 
   let stateChanged = false;
 
-  // 1. Майнинг
   const miningPerSec = getMiningReward();
   if (miningPerSec > 0) {
-    state.balance += miningPerSec * (dt / 1000);
+    state.balance = fixPrecision(state.balance + (miningPerSec * (dt / 1000)));
     stateChanged = true;
   }
 
-  // 2. Регенерация энергии
   const maxEnergy = getMaxEnergy();
   if (state.energy < maxEnergy) {
     const regenTime = getRegenTime();
@@ -401,11 +356,13 @@ function loadGame() {
       const parsed = JSON.parse(saved);
       state = { ...state, ...parsed };
       
-      // Восстанавливаем длину массивов на случай, если константы изменились
-      if (!state.boughtClick) state.boughtClick = Array(UPGRADES.click.length).fill(false);
-      if (!state.boughtMining) state.boughtMining = Array(UPGRADES.mining.length).fill(false);
-      if (!state.boughtEnergy) state.boughtEnergy = Array(UPGRADES.energy_bar.length).fill(false);
-      
+      // Восстанавливаем массивы (на случай, если UPGRADES обновились)
+      if (!state.boughtClick || state.boughtClick.length !== UPGRADES.click.length) {
+        state.boughtClick = Array(UPGRADES.click.length).fill(0);
+      }
+      if (!state.boughtMining || state.boughtMining.length !== UPGRADES.mining.length) {
+        state.boughtMining = Array(UPGRADES.mining.length).fill(0);
+      }
     } catch (e) { console.error("Ошибка загрузки", e); }
   }
 }
