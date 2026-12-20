@@ -5,20 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>CPU Clicker</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/style.css?v=2" />
 </head>
 <body>
 
   <main class="app">
 
-    <!-- Верхние вкладки (Рейтинг, Мини-игры, Переводы) -->
+    <!-- Верхние вкладки -->
     <nav class="top-tabs">
       <button class="top-tab" data-panel="rating">🏆 Рейтинг</button>
       <button class="top-tab" data-panel="minigames">🎮 Мини-игры</button>
       <button class="top-tab" data-panel="transfers">💸 Переводы</button>
     </nav>
 
-    <!-- Баланс (только число + BTC) -->
+    <!-- Баланс -->
     <header class="balance-block">
       <div class="balance">
         <span id="balance-value">0.00000000</span>
@@ -66,17 +66,15 @@
     <!-- Экран магазина -->
     <section class="shop-screen hidden" id="shop-screen">
       <button class="back-btn" id="shop-back">←</button>
-
       <div class="shop-tabs">
         <button class="shop-tab active" id="shop-tab-click">👆 Клик</button>
         <button class="shop-tab" id="shop-tab-mining">⛏️ Майнинг</button>
         <button class="shop-tab" id="shop-tab-energy">⚡ Энергия</button>
       </div>
-
       <div id="shop-list-container" class="upgrade-list"></div>
     </section>
 
-    <!-- Панель "В разработке" (выезжает снизу) -->
+    <!-- Панель "В разработке" -->
     <div class="dev-panel hidden" id="dev-panel">
       <div class="dev-panel-content">
         <span class="dev-icon">🚧</span>
@@ -86,6 +84,6 @@
 
   </main>
 
-  <script src="js/app.js"></script>
+  <script src="js/app.js?v=2"></script>
 </body>
 </html>
