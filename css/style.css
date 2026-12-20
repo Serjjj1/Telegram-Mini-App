@@ -344,3 +344,7 @@ html, body {
 .upgrade-desc {
   margin-top: 4px;
 }
+
+.upgrade-item:not(.disabled):hover {
+  border-color: var(--accent);
+}
