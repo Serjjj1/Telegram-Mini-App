@@ -59,7 +59,7 @@ const miningEl = document.getElementById("mining-value");
 const tabClickBtn = document.getElementById("tab-click");
 const tabShopBtn = document.getElementById("tab-shop");
 const shopScreen = document.getElementById("shop-screen");
-const mainSections = document.querySelectorAll(".balance-block, .energy-block, .cpu-zone");
+const mainSections = document.querySelectorAll(".top-tabs, .balance-block, .energy-block, .cpu-zone");
 
 const shopTabClick = document.getElementById("shop-tab-click");
 const shopTabMining = document.getElementById("shop-tab-mining");
