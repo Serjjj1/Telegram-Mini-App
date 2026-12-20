@@ -57,6 +57,7 @@ const cpuButton = document.getElementById("cpu-button");
 const energyValueEl = document.getElementById("energy-value");
 const energyBarEl = document.getElementById("energy-bar-fill");
 const perClickEl = document.getElementById("per-click-value");
+const miningEl = document.getElementById("mining-value");
 
 const tabClickBtn = document.getElementById("tab-click");
 const tabShopBtn = document.getElementById("tab-shop");
@@ -123,6 +124,7 @@ function getUpgradePrice(type, index, count) {
 function renderBalance() {
   balanceEl.textContent = formatBalance(state.balance);
   perClickEl.textContent = formatBalance(getClickReward());
+  miningEl.textContent = formatBalance(getMiningReward());
   
   if (!shopScreen.classList.contains("hidden")) renderShop();
 }
@@ -303,46 +305,76 @@ function handleClick(event) {
 }
 
 // =========================================================
-// Игровой цикл
+// Игровой цикл (исправленный майнинг)
 // =========================================================
 
-function gameTick() {
-  const now = Date.now();
-  const dt = now - lastTickTime;
-  lastTickTime = now;
+let lastMiningTime = Date.now();
+let regenAccumulator = 0;
 
-  let stateChanged = false;
+function updateMining() {
+  const now = Date.now();
+  const dtSec = (now - lastMiningTime) / 1000;
+  if (dtSec <= 0) return false;
 
   const miningPerSec = getMiningReward();
   if (miningPerSec > 0) {
-    state.balance = fixPrecision(state.balance + (miningPerSec * (dt / 1000)));
-    stateChanged = true;
+    state.balance = fixPrecision(state.balance + miningPerSec * dtSec);
   }
+  lastMiningTime = now;
+  return miningPerSec > 0;
+}
 
-  // 2. Регенерация энергии (1 тик = 2 секунды)
+function updateEnergy(dt) {
   const maxEnergy = getMaxEnergy();
-  const REGEN_INTERVAL = 2000; // 2 секунды
-
-  if (state.energy < maxEnergy) {
-    regenAccumulator += dt;
-  
-    if (regenAccumulator >= REGEN_INTERVAL) {
-      const ticks = Math.floor(regenAccumulator / REGEN_INTERVAL);
-      const regenAmount = getRegenAmount(); // сколько единиц за 1 тик
-    
-      state.energy = Math.min(maxEnergy, state.energy + regenAmount * ticks);
-      regenAccumulator -= ticks * REGEN_INTERVAL;
-      stateChanged = true;
-    }
-  } else {
+  if (state.energy >= maxEnergy) {
     regenAccumulator = 0;
+    return false;
+  }
+
+  const REGEN_INTERVAL = 2000;
+  const regenAmount = getRegenAmount();
+
+  regenAccumulator += dt;
+  if (regenAccumulator >= REGEN_INTERVAL) {
+    const ticks = Math.floor(regenAccumulator / REGEN_INTERVAL);
+    state.energy = Math.min(maxEnergy, state.energy + regenAmount * ticks);
+    regenAccumulator -= ticks * REGEN_INTERVAL;
+    return true;
+  }
+  return false;
 }
 
-  if (stateChanged) {
-    renderBalance();
-    if (state.energy < maxEnergy) renderEnergy();
-  }
+function gameTick() {
+  const dt = 100; // условный шаг для энергии
+
+  const miningChanged = updateMining();
+  const energyChanged = updateEnergy(dt);
+
+  if (miningChanged) renderBalance();
+  if (energyChanged) renderEnergy();
 }
+
+// Для плавности на активном экране
+function loop() {
+  gameTick();
+  requestAnimationFrame(loop);
+}
+
+// При возврате в приложение — сразу догоняем всё
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) {
+    lastMiningTime = Date.now();
+    // Но сначала начислим всё, что накопилось за время отсутствия:
+    // (у нас уже было начислено при сворачивании через beforeunload/save, но
+    //  на всякий случай пересчитаем)
+    gameTick();
+    renderBalance();
+    renderEnergy();
+  } else {
+    // При уходе — сохраняем всё, что успели
+    saveGame();
+  }
+});
 
 // =========================================================
 // Сохранение / Загрузка
@@ -413,10 +445,15 @@ function init() {
   }
 
   loadGame();
+   lastMiningTime = Date.now();
   renderBalance();
   renderEnergy();
 
-  setInterval(gameTick, 100);
+  // Запускаем цикл через requestAnimationFrame (плавнее и не засыпает)
+  requestAnimationFrame(loop);
+
+  // Дополнительный «страховочный» таймер раз в секунду
+  setInterval(gameTick, 1000);
 
   cpuButton.addEventListener("click", handleClick);
   
@@ -431,4 +468,41 @@ function init() {
   window.addEventListener("beforeunload", saveGame);
 }
 
+// Верхние вкладки → панель "В разработке"
+const devPanel = document.getElementById("dev-panel");
+document.querySelectorAll(".top-tab").forEach(btn => {
+  btn.addEventListener("click", () => {
+    devPanel.classList.remove("hidden");
+    // Автоматически скрываем через 1.5 секунды
+    setTimeout(() => devPanel.classList.add("hidden"), 1500);
+  });
+});
+
+// Закрытие панели по клику на неё же
+devPanel.addEventListener("click", () => devPanel.classList.add("hidden"));
+
+// Кнопка "Назад" из магазина
+const shopBackBtn = document.getElementById("shop-back");
+shopBackBtn.addEventListener("click", () => switchTab("click"));
+
 init();
+
+// При возврате в приложение — догоняем майнинг
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    saveGame();
+  } else {
+    // Пока приложение было свёрнуто, время шло.
+    // Начисляем всё, что накопилось:
+    const miningPerSec = getMiningReward();
+    if (miningPerSec > 0) {
+      const now = Date.now();
+      const dtSec = (now - lastMiningTime) / 1000;
+      if (dtSec > 0) {
+        state.balance = fixPrecision(state.balance + miningPerSec * dtSec);
+        lastMiningTime = now;
+        renderBalance();
+      }
+    }
+  }
+});
