@@ -1,5 +1,5 @@
 /* =========================================================
-   CPU Clicker — полная логика
+   CPU Clicker — стабильный майнинг + мультитач
    ========================================================= */
 
 const STORAGE_KEY = "cpu_clicker_state_v3";
@@ -35,7 +35,6 @@ const UPGRADES = {
   ]
 };
 
-// ---- Состояние ----
 let state = {
   balance: 0,
   energy: 500,
@@ -47,7 +46,7 @@ let state = {
 
 let currentShopTab = "click";
 let regenAccumulator = 0;
-let lastMiningTime = Date.now();
+let lastMiningTick = Date.now();
 
 // ---- DOM ----
 const balanceEl = document.getElementById("balance-value");
@@ -60,7 +59,7 @@ const miningEl = document.getElementById("mining-value");
 const tabClickBtn = document.getElementById("tab-click");
 const tabShopBtn = document.getElementById("tab-shop");
 const shopScreen = document.getElementById("shop-screen");
-const mainSections = document.querySelectorAll(".top-tabs, .balance-block, .energy-block, .cpu-zone");
+const mainSections = document.querySelectorAll(".balance-block, .energy-block, .cpu-zone");
 
 const shopTabClick = document.getElementById("shop-tab-click");
 const shopTabMining = document.getElementById("shop-tab-mining");
@@ -236,28 +235,21 @@ function buyUpgrade(type, index, price) {
   }
 }
 
-function handleClick(event) {
+// =========================================================
+// Клик (с мультитачем)
+// =========================================================
+
+function performClick(x, y) {
   if (state.energy < 1) {
-    if (window.Telegram?.WebApp?.HapticFeedback) window.Telegram.WebApp.HapticFeedback.notificationOccurred("error");
-    return;
+    if (window.Telegram?.WebApp?.HapticFeedback) {
+      window.Telegram.WebApp.HapticFeedback.notificationOccurred("error");
+    }
+    return false;
   }
 
   state.energy -= 1;
   const reward = getClickReward();
   state.balance = fixPrecision(state.balance + reward);
-  renderBalance();
-  renderEnergy();
-  saveGame();
-
-  const rect = cpuButton.getBoundingClientRect();
-  let x, y;
-  if (event.touches && event.touches.length > 0) {
-    x = event.touches[0].clientX;
-    y = event.touches[0].clientY;
-  } else {
-    x = event.clientX ?? rect.left + rect.width / 2;
-    y = event.clientY ?? rect.top + rect.height / 2;
-  }
 
   const popup = document.createElement("div");
   popup.className = "click-popup";
@@ -267,54 +259,79 @@ function handleClick(event) {
   document.body.appendChild(popup);
   setTimeout(() => popup.remove(), 800);
 
-  if (window.Telegram?.WebApp?.HapticFeedback) window.Telegram.WebApp.HapticFeedback.impactOccurred("light");
+  if (window.Telegram?.WebApp?.HapticFeedback) {
+    window.Telegram.WebApp.HapticFeedback.impactOccurred("light");
+  }
+  return true;
+}
+
+// Обработка touchstart: каждый палец = отдельный клик
+function handleTouchStart(event) {
+  event.preventDefault();
+
+  const rect = cpuButton.getBoundingClientRect();
+  let anyClicked = false;
+
+  for (let i = 0; i < event.changedTouches.length; i++) {
+    const touch = event.changedTouches[i];
+    const x = touch.clientX;
+    const y = touch.clientY;
+
+    // Проверяем, что палец реально на кнопке
+    if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
+      if (performClick(x, y)) anyClicked = true;
+    }
+  }
+
+  if (anyClicked) {
+    renderBalance();
+    renderEnergy();
+    saveGame();
+  }
+}
+
+// Для десктопа (мышь) — одиночный клик
+function handleMouseDown(event) {
+  const rect = cpuButton.getBoundingClientRect();
+  const x = event.clientX;
+  const y = event.clientY;
+  if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
+    if (performClick(x, y)) {
+      renderBalance();
+      renderEnergy();
+      saveGame();
+    }
+  }
 }
 
 // =========================================================
-// Игровой цикл
+// Майнинг и энергия — стабильные тики раз в секунду
 // =========================================================
 
-function updateMining() {
-  const now = Date.now();
-  const dtSec = (now - lastMiningTime) / 1000;
-  if (dtSec <= 0) return false;
-
+function miningTick() {
   const miningPerSec = getMiningReward();
   if (miningPerSec > 0) {
-    state.balance = fixPrecision(state.balance + miningPerSec * dtSec);
+    state.balance = fixPrecision(state.balance + miningPerSec);
+    renderBalance();
   }
-  lastMiningTime = now;
-  return miningPerSec > 0;
 }
 
-function updateEnergy(dt) {
+function energyTick() {
   const maxEnergy = getMaxEnergy();
   if (state.energy >= maxEnergy) {
     regenAccumulator = 0;
-    return false;
+    return;
   }
-  const REGEN_INTERVAL = 2000;
+
+  regenAccumulator += 2000; // тик раз в 2 секунды
   const regenAmount = getRegenAmount();
-  regenAccumulator += dt;
-  if (regenAccumulator >= REGEN_INTERVAL) {
-    const ticks = Math.floor(regenAccumulator / REGEN_INTERVAL);
-    state.energy = Math.min(maxEnergy, state.energy + regenAmount * ticks);
-    regenAccumulator -= ticks * REGEN_INTERVAL;
-    return true;
+
+  while (regenAccumulator >= 2000 && state.energy < maxEnergy) {
+    state.energy = Math.min(maxEnergy, state.energy + regenAmount);
+    regenAccumulator -= 2000;
   }
-  return false;
-}
 
-function gameTick() {
-  const miningChanged = updateMining();
-  const energyChanged = updateEnergy(100);
-  if (miningChanged) renderBalance();
-  if (energyChanged) renderEnergy();
-}
-
-function loop() {
-  gameTick();
-  requestAnimationFrame(loop);
+  renderEnergy();
 }
 
 // =========================================================
@@ -382,24 +399,24 @@ function init() {
   }
 
   loadGame();
-  lastMiningTime = Date.now();
+  lastMiningTick = Date.now();
   renderBalance();
   renderEnergy();
 
-  requestAnimationFrame(loop);
-  setInterval(gameTick, 1000);
+  // Клик: мультитач на мобильных + мышь на десктопе
+  cpuButton.addEventListener("touchstart", handleTouchStart, { passive: false });
+  cpuButton.addEventListener("mousedown", handleMouseDown);
 
-  cpuButton.addEventListener("click", handleClick);
+  // Навигация
   tabClickBtn.addEventListener("click", () => switchTab("click"));
   tabShopBtn.addEventListener("click", () => switchTab("shop"));
   shopBackBtn.addEventListener("click", () => switchTab("click"));
-
   shopTabClick.addEventListener("click", () => switchShopTab("click"));
   shopTabMining.addEventListener("click", () => switchShopTab("mining"));
   shopTabEnergy.addEventListener("click", () => switchShopTab("energy"));
 
-  // Верхние вкладки → панель "В разработке"
-  document.querySelectorAll(".top-tab").forEach(btn => {
+  // Верхние вкладки (Рейтинг, Мини-игры, Переводы) → панель
+  document.querySelectorAll(".top-tab[data-panel]").forEach(btn => {
     btn.addEventListener("click", () => {
       devPanel.classList.remove("hidden");
       setTimeout(() => devPanel.classList.add("hidden"), 1500);
@@ -407,18 +424,30 @@ function init() {
   });
   devPanel.addEventListener("click", () => devPanel.classList.add("hidden"));
 
+  // МАЙНИНГ: ровно +n раз в секунду
+  setInterval(miningTick, 1000);
+
+  // ЭНЕРГИЯ: +n раз в 2 секунды
+  setInterval(energyTick, 2000);
+
   setInterval(saveGame, 5000);
   window.addEventListener("beforeunload", saveGame);
 
-  // Один-единственный visibilitychange
+  // При возврате в приложение — догоняем пропущенные секунды майнинга
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
       saveGame();
     } else {
-      lastMiningTime = Date.now();
-      gameTick();
-      renderBalance();
-      renderEnergy();
+      const now = Date.now();
+      const elapsedSec = Math.floor((now - lastMiningTick) / 1000);
+      if (elapsedSec > 0) {
+        const miningPerSec = getMiningReward();
+        if (miningPerSec > 0) {
+          state.balance = fixPrecision(state.balance + miningPerSec * elapsedSec);
+          renderBalance();
+        }
+        lastMiningTick = now;
+      }
     }
   });
 }
