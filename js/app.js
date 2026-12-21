@@ -230,8 +230,21 @@ function buyUpgrade(type, index, price) {
   renderShop();
   saveGame();
 
-  if (window.Telegram?.WebApp?.HapticFeedback) {
-    window.Telegram.WebApp.HapticFeedback.notificationOccurred("success");
+  if (window.Telegram?.WebApp) {
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+    // Полноэкранный режим (если доступен в версии Telegram пользователя)
+    if (tg.requestFullscreen) {
+      tg.requestFullscreen();
+    }
+    // Скрываем стандартную верхнюю панель Telegram
+    if (tg.setHeaderColor) {
+      tg.setHeaderColor("#0d1117");
+    }
+    if (tg.setBackgroundColor) {
+      tg.setBackgroundColor("#0d1117");
+    }
   }
 }
 
