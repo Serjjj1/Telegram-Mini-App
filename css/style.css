@@ -238,25 +238,22 @@ html, body {
   flex: 1;
   overflow-y: auto;
   padding: 16px;
-  padding-top: 16px;
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-/* Вкладки магазина теперь в одну линию с кнопкой "Назад" */
-.shop-tabs {
+/* Шапка магазина: кнопка "Назад" + вкладки в одну строку */
+.shop-header {
   display: flex;
+  align-items: center;
   gap: 8px;
-  margin-left: 56px; /* отступ под кнопку "Назад" слева */
-  margin-top: 0;
+  width: 100%;
 }
 
-/* Кнопка назад — ФИКСИРОВАНА относительно экрана */
+/* Кнопка "Назад" */
 .back-btn {
-  position: fixed;
-  top: 16px;
-  left: 16px;
+  flex-shrink: 0;
   width: 44px;
   height: 44px;
   border-radius: 12px;
@@ -266,15 +263,21 @@ html, body {
   font-size: 22px;
   font-weight: 700;
   cursor: pointer;
-  z-index: 100;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.back-btn:active { background: #1f2937; }
+.back-btn:active {
+  background: #1f2937;
+}
 
+/* Вкладки улучшений — растянуты на всю оставшуюся ширину */
 .shop-tabs {
   display: flex;
   gap: 8px;
+  flex: 1;
+  margin: 0;
 }
 
 .shop-tab {
@@ -288,6 +291,7 @@ html, body {
   font-weight: 600;
   cursor: pointer;
   transition: 0.2s;
+  text-align: center;
 }
 
 .shop-tab.active {
