@@ -234,16 +234,37 @@ function buyUpgrade(type, index, price) {
     const tg = window.Telegram.WebApp;
     tg.ready();
     tg.expand();
-  
-    // Проверяем, поддерживает ли клиент полноэкранный режим
-    if (typeof tg.requestFullscreen === "function") {
-      tg.requestFullscreen().catch((err) => {
-        console.log("Fullscreen not supported:", err);
-      });
-    }
-  
     if (tg.setHeaderColor) tg.setHeaderColor("#0d1117");
     if (tg.setBackgroundColor) tg.setBackgroundColor("#0d1117");
+
+    // Кнопка "Назад" Telegram работает как "выйти из магазина"
+    if (tg.BackButton) {
+      tg.BackButton.onClick(() => {
+        // Если открыт магазин — возвращаемся на главный экран
+        if (!shopScreen.classList.contains("hidden")) {
+          switchTab("click");
+        }
+      });
+
+      // Показываем кнопку "Назад" только когда открыт магазин
+      const updateBackButton = () => {
+        if (shopScreen.classList.contains("hidden")) {
+          tg.BackButton.hide();
+        } else {
+          tg.BackButton.show();
+        }
+      };
+
+      // Обновляем при каждом переключении вкладок
+      const originalSwitchTab = switchTab;
+      switchTab = function(tab) {
+        originalSwitchTab(tab);
+        updateBackButton();
+      };
+
+      // И при старте
+      updateBackButton();
+    }
   }
 }
 
