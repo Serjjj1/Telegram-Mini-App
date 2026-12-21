@@ -234,17 +234,16 @@ function buyUpgrade(type, index, price) {
     const tg = window.Telegram.WebApp;
     tg.ready();
     tg.expand();
-    // Полноэкранный режим (если доступен в версии Telegram пользователя)
-    if (tg.requestFullscreen) {
-      tg.requestFullscreen();
+  
+    // Проверяем, поддерживает ли клиент полноэкранный режим
+    if (typeof tg.requestFullscreen === "function") {
+      tg.requestFullscreen().catch((err) => {
+        console.log("Fullscreen not supported:", err);
+      });
     }
-    // Скрываем стандартную верхнюю панель Telegram
-    if (tg.setHeaderColor) {
-      tg.setHeaderColor("#0d1117");
-    }
-    if (tg.setBackgroundColor) {
-      tg.setBackgroundColor("#0d1117");
-    }
+  
+    if (tg.setHeaderColor) tg.setHeaderColor("#0d1117");
+    if (tg.setBackgroundColor) tg.setBackgroundColor("#0d1117");
   }
 }
 
