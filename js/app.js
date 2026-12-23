@@ -230,51 +230,8 @@ function buyUpgrade(type, index, price) {
   renderShop();
   saveGame();
 
-  if (window.Telegram?.WebApp) {
-    const tg = window.Telegram.WebApp;
-    tg.ready();
-    tg.expand();
-    if (tg.setHeaderColor) tg.setHeaderColor("#0d1117");
-    if (tg.setBackgroundColor) tg.setBackgroundColor("#0d1117");
-
-    // Пробуем показать кнопку "Назад" в полноэкранном режиме
-    if (tg.BackButton) {
-      tg.BackButton.onClick(() => {
-        if (!shopScreen.classList.contains("hidden")) {
-          switchTab("click");
-        }
-      });
-    }
-  }
-
-  function updateTelegramBackButton() {
-  if (!window.Telegram?.WebApp?.BackButton) return;
-  if (shopScreen.classList.contains("hidden")) {
-    window.Telegram.WebApp.BackButton.hide();
-  } else {
-    window.Telegram.WebApp.BackButton.show();
-  }
-  }
-
-      // Показываем кнопку "Назад" только когда открыт магазин
-      const updateBackButton = () => {
-        if (shopScreen.classList.contains("hidden")) {
-          tg.BackButton.hide();
-        } else {
-          tg.BackButton.show();
-        }
-      };
-
-      // Обновляем при каждом переключении вкладок
-      const originalSwitchTab = switchTab;
-      switchTab = function(tab) {
-        originalSwitchTab(tab);
-        updateBackButton();
-      };
-
-      // И при старте
-      updateBackButton();
-    }
+  if (window.Telegram?.WebApp?.HapticFeedback) {
+    window.Telegram.WebApp.HapticFeedback.notificationOccurred("success");
   }
 }
 
@@ -308,7 +265,6 @@ function performClick(x, y) {
   return true;
 }
 
-// Обработка touchstart: каждый палец = отдельный клик
 function handleTouchStart(event) {
   event.preventDefault();
 
@@ -320,7 +276,6 @@ function handleTouchStart(event) {
     const x = touch.clientX;
     const y = touch.clientY;
 
-    // Проверяем, что палец реально на кнопке
     if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
       if (performClick(x, y)) anyClicked = true;
     }
@@ -333,7 +288,6 @@ function handleTouchStart(event) {
   }
 }
 
-// Для десктопа (мышь) — одиночный клик
 function handleMouseDown(event) {
   const rect = cpuButton.getBoundingClientRect();
   const x = event.clientX;
@@ -348,7 +302,7 @@ function handleMouseDown(event) {
 }
 
 // =========================================================
-// Майнинг и энергия — стабильные тики раз в секунду
+// Майнинг и энергия
 // =========================================================
 
 function miningTick() {
@@ -366,7 +320,7 @@ function energyTick() {
     return;
   }
 
-  regenAccumulator += 2000; // тик раз в 2 секунды
+  regenAccumulator += 2000;
   const regenAmount = getRegenAmount();
 
   while (regenAccumulator >= 2000 && state.energy < maxEnergy) {
@@ -405,6 +359,15 @@ function loadGame() {
 // Навигация
 // =========================================================
 
+function updateTelegramBackButton() {
+  if (!window.Telegram?.WebApp?.BackButton) return;
+  if (shopScreen.classList.contains("hidden")) {
+    window.Telegram.WebApp.BackButton.hide();
+  } else {
+    window.Telegram.WebApp.BackButton.show();
+  }
+}
+
 function switchTab(tab) {
   if (tab === "click") {
     shopScreen.classList.add("hidden");
@@ -418,6 +381,7 @@ function switchTab(tab) {
     tabClickBtn.classList.remove("active");
     renderShop();
   }
+  updateTelegramBackButton();
 }
 
 function switchShopTab(tab) {
@@ -437,8 +401,19 @@ function switchShopTab(tab) {
 
 function init() {
   if (window.Telegram?.WebApp) {
-    window.Telegram.WebApp.ready();
-    window.Telegram.WebApp.expand();
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+    if (tg.setHeaderColor) tg.setHeaderColor("#0d1117");
+    if (tg.setBackgroundColor) tg.setBackgroundColor("#0d1117");
+
+    if (tg.BackButton) {
+      tg.BackButton.onClick(() => {
+        if (!shopScreen.classList.contains("hidden")) {
+          switchTab("click");
+        }
+      });
+    }
   }
 
   loadGame();
@@ -446,11 +421,9 @@ function init() {
   renderBalance();
   renderEnergy();
 
-  // Клик: мультитач на мобильных + мышь на десктопе
   cpuButton.addEventListener("touchstart", handleTouchStart, { passive: false });
   cpuButton.addEventListener("mousedown", handleMouseDown);
 
-  // Навигация
   tabClickBtn.addEventListener("click", () => switchTab("click"));
   tabShopBtn.addEventListener("click", () => switchTab("shop"));
   shopBackBtn.addEventListener("click", () => switchTab("click"));
@@ -458,7 +431,6 @@ function init() {
   shopTabMining.addEventListener("click", () => switchShopTab("mining"));
   shopTabEnergy.addEventListener("click", () => switchShopTab("energy"));
 
-  // Верхние вкладки (Рейтинг, Мини-игры, Переводы) → панель
   document.querySelectorAll(".top-tab[data-panel]").forEach(btn => {
     btn.addEventListener("click", () => {
       devPanel.classList.remove("hidden");
@@ -467,16 +439,11 @@ function init() {
   });
   devPanel.addEventListener("click", () => devPanel.classList.add("hidden"));
 
-  // МАЙНИНГ: ровно +n раз в секунду
   setInterval(miningTick, 1000);
-
-  // ЭНЕРГИЯ: +n раз в 2 секунды
   setInterval(energyTick, 2000);
-
   setInterval(saveGame, 5000);
   window.addEventListener("beforeunload", saveGame);
 
-  // При возврате в приложение — догоняем пропущенные секунды майнинга
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
       saveGame();
@@ -493,8 +460,8 @@ function init() {
       }
     }
   });
-}
 
-updateTelegramBackButton();
+  updateTelegramBackButton();
+}
 
 init();
