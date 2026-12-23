@@ -237,14 +237,24 @@ function buyUpgrade(type, index, price) {
     if (tg.setHeaderColor) tg.setHeaderColor("#0d1117");
     if (tg.setBackgroundColor) tg.setBackgroundColor("#0d1117");
 
-    // Кнопка "Назад" Telegram работает как "выйти из магазина"
+    // Пробуем показать кнопку "Назад" в полноэкранном режиме
     if (tg.BackButton) {
       tg.BackButton.onClick(() => {
-        // Если открыт магазин — возвращаемся на главный экран
         if (!shopScreen.classList.contains("hidden")) {
           switchTab("click");
         }
       });
+    }
+  }
+
+  function updateTelegramBackButton() {
+  if (!window.Telegram?.WebApp?.BackButton) return;
+  if (shopScreen.classList.contains("hidden")) {
+    window.Telegram.WebApp.BackButton.hide();
+  } else {
+    window.Telegram.WebApp.BackButton.show();
+  }
+  }
 
       // Показываем кнопку "Назад" только когда открыт магазин
       const updateBackButton = () => {
@@ -484,5 +494,7 @@ function init() {
     }
   });
 }
+
+updateTelegramBackButton();
 
 init();
