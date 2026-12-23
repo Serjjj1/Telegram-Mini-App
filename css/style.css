@@ -271,6 +271,14 @@ html, body {
   justify-content: center;
 }
 
+.back-btn,
+.shop-tab {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .back-btn:active {
   background: #1f2937;
 }
